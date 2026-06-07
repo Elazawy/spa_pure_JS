@@ -23,7 +23,15 @@ app.post('/video-request',upload.none(), async (req, res, next) => {
 });
 
 app.get('/video-request', async (req, res, next) => {
-  const data = await VideoRequestData.getAllVideoRequests();
+  const { sortBy } = req.query;
+  let data = await VideoRequestData.getAllVideoRequests();
+  if (sortBy === "topVotedFirst") {
+    data.sort((a, b) => {
+      const votesA = a.votes.ups - a.votes.downs;
+      const votesB = b.votes.ups - b.votes.downs;
+      return votesB - votesA; // Sort in descending order
+    });
+  }
   res.send(data);
   next();
 });
