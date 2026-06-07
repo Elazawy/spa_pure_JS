@@ -7,13 +7,16 @@ function gitSingleVidReq(vidInfo) {
           <h3>${vidInfo.topic_title}</h3>
           <p class="text-muted mb-2">${vidInfo.topic_details}</p>
           <p class="mb-0 text-muted">
-            <strong>Expected results:</strong> ${vidInfo.expected_result}
+            ${
+              vidInfo.expected_result && 
+              `<strong>Expected results:</strong> ${vidInfo.expected_result}`
+            }
           </p>
         </div>
         <div class="d-flex flex-column text-center">
-          <a class="btn btn-link">🔺</a>
-          <h3>0</h3>
-          <a class="btn btn-link">🔻</a>
+          <a id="voteUp_${vidInfo._id}" class="btn btn-link">🔺</a>
+          <h3 id="scoreVote_${vidInfo._id}">${vidInfo.votes.ups - vidInfo.votes.downs}</h3>
+          <a id="voteDown_${vidInfo._id}" class="btn btn-link">🔻</a>
         </div>
       </div>
       <div class="card-footer d-flex flex-row justify-content-between">
@@ -34,6 +37,7 @@ function gitSingleVidReq(vidInfo) {
   `;
   return vidReqContainerElm;
 }
+
 document.addEventListener('DOMContentLoaded', async () => {
   const formVideoRequest = document.getElementById('formVideoRequest');
   const listOfVidsElm = document.getElementById('listOfRequests');
@@ -42,17 +46,53 @@ document.addEventListener('DOMContentLoaded', async () => {
   formVideoRequest.addEventListener('submit', async (e) => {
     e.preventDefault();
     const formData = new FormData(formVideoRequest);
-    await fetch('http://localhost:7777/video-request', {
+    const newVidReq = await fetch('http://localhost:7777/video-request', {
       method: 'POST',
       body: formData,
     });
+    // Display the new video request immediately after submission
+    const newVidReqData = await newVidReq.json();
+    listOfVidsElm.prepend(gitSingleVidReq(newVidReqData));
   });
 
   // Fetch and display video requests
   const videoRequests = await fetch('http://localhost:7777/video-request');
   const videoRequestsData = await videoRequests.json();
-  console.log(videoRequestsData);
   videoRequestsData.forEach((vidInfo) => {
     listOfVidsElm.appendChild(gitSingleVidReq(vidInfo));
+    // Enabling voting up and down
+    const voteUpBtn = document.getElementById(`voteUp_${vidInfo._id}`);
+    const voteDownBtn = document.getElementById(`voteDown_${vidInfo._id}`);
+    const scoreVote = document.getElementById(`scoreVote_${vidInfo._id}`);
+    voteUpBtn.addEventListener("click", async (e) => {
+      const voteResponse = await fetch('http://localhost:7777/video-request/vote', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            id : vidInfo._id,
+            vote_type : "ups" 
+          })
+        }
+      );
+      const votes = await voteResponse.json();
+      scoreVote.innerText = votes.ups - votes.downs;
+    });
+    voteDownBtn.addEventListener("click", async (e) => {
+      const voteResponse = await fetch('http://localhost:7777/video-request/vote', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            id : vidInfo._id,
+            vote_type : "downs" 
+          })
+        }
+      );
+      const votes = await voteResponse.json();
+      scoreVote.innerText = votes.ups - votes.downs;
+    });
   });
 });
