@@ -1,5 +1,7 @@
-function gitSingleVidReq(vidInfo) {
-  const vidReqContainerElm = document.createElement('div');
+const listOfVidsElm = document.getElementById("listOfRequests");
+
+function renderSingleVidReq(vidInfo, isPrepend = false) {
+  const vidReqContainerElm = document.createElement("div");
   vidReqContainerElm.innerHTML = `
     <div class="card mb-3">
       <div class="card-body d-flex justify-content-between flex-row">
@@ -8,7 +10,7 @@ function gitSingleVidReq(vidInfo) {
           <p class="text-muted mb-2">${vidInfo.topic_details}</p>
           <p class="mb-0 text-muted">
             ${
-              vidInfo.expected_result && 
+              vidInfo.expected_result &&
               `<strong>Expected results:</strong> ${vidInfo.expected_result}`
             }
           </p>
@@ -35,64 +37,89 @@ function gitSingleVidReq(vidInfo) {
       </div>
     </div>
   `;
-  return vidReqContainerElm;
+  if (isPrepend) {
+    listOfVidsElm.prepend(vidReqContainerElm);
+  } else {
+    listOfVidsElm.appendChild(vidReqContainerElm);
+  }
+
+  const voteUpBtn = document.getElementById(`voteUp_${vidInfo._id}`);
+  const voteDownBtn = document.getElementById(`voteDown_${vidInfo._id}`);
+  const scoreVote = document.getElementById(`scoreVote_${vidInfo._id}`);
+
+  // Enabling voting up and down
+  voteUpBtn.addEventListener("click", async (e) => {
+    const voteResponse = await fetch(
+      "http://localhost:7777/video-request/vote",
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          id: vidInfo._id,
+          vote_type: "ups",
+        }),
+      },
+    );
+    const votes = await voteResponse.json();
+    scoreVote.innerText = votes.ups - votes.downs;
+  });
+  voteDownBtn.addEventListener("click", async (e) => {
+    const voteResponse = await fetch(
+      "http://localhost:7777/video-request/vote",
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          id: vidInfo._id,
+          vote_type: "downs",
+        }),
+      },
+    );
+    const votes = await voteResponse.json();
+    scoreVote.innerText = votes.ups - votes.downs;
+  });
 }
-
-document.addEventListener('DOMContentLoaded', async () => {
-  const formVideoRequest = document.getElementById('formVideoRequest');
-  const listOfVidsElm = document.getElementById('listOfRequests');
-
+async function loadAllVidReqs(sortBy = "new") {
+  listOfVidsElm.innerHTML = "";
+  const videoRequests = await fetch(`http://localhost:7777/video-request?sortBy=${sortBy}`);
+  const videoRequestsData = await videoRequests.json();
+  videoRequestsData.forEach((vidInfo) => {
+    renderSingleVidReq(vidInfo);
+  });
+}
+document.addEventListener("DOMContentLoaded", async () => {
+  const formVideoRequest = document.getElementById("formVideoRequest");
+  // Sorting By
+  const sortByElms = document.querySelectorAll('[id*="sort_by_"]');
+  loadAllVidReqs();
+  sortByElms.forEach((sortByElm) => {
+    sortByElm.addEventListener("click", async (e) => {
+      e.preventDefault();
+      const sortBy = e.target.id.split("_")[2];
+      loadAllVidReqs(sortBy);
+      e.target.classList.add("active");
+      // Remove active class from the other sort button
+      sortByElms.forEach((otherSortByElm) => {
+        if (otherSortByElm.id !== e.target.id) {
+          otherSortByElm.classList.remove("active");
+        }
+      });
+    });
+  });
   // Submit form data to the server
-  formVideoRequest.addEventListener('submit', async (e) => {
+  formVideoRequest.addEventListener("submit", async (e) => {
     e.preventDefault();
     const formData = new FormData(formVideoRequest);
-    const newVidReq = await fetch('http://localhost:7777/video-request', {
-      method: 'POST',
+    const newVidReq = await fetch("http://localhost:7777/video-request", {
+      method: "POST",
       body: formData,
     });
     // Display the new video request immediately after submission
     const newVidReqData = await newVidReq.json();
-    listOfVidsElm.prepend(gitSingleVidReq(newVidReqData));
-  });
-
-  // Fetch and display video requests
-  const videoRequests = await fetch('http://localhost:7777/video-request');
-  const videoRequestsData = await videoRequests.json();
-  videoRequestsData.forEach((vidInfo) => {
-    listOfVidsElm.appendChild(gitSingleVidReq(vidInfo));
-    // Enabling voting up and down
-    const voteUpBtn = document.getElementById(`voteUp_${vidInfo._id}`);
-    const voteDownBtn = document.getElementById(`voteDown_${vidInfo._id}`);
-    const scoreVote = document.getElementById(`scoreVote_${vidInfo._id}`);
-    voteUpBtn.addEventListener("click", async (e) => {
-      const voteResponse = await fetch('http://localhost:7777/video-request/vote', {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            id : vidInfo._id,
-            vote_type : "ups" 
-          })
-        }
-      );
-      const votes = await voteResponse.json();
-      scoreVote.innerText = votes.ups - votes.downs;
-    });
-    voteDownBtn.addEventListener("click", async (e) => {
-      const voteResponse = await fetch('http://localhost:7777/video-request/vote', {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            id : vidInfo._id,
-            vote_type : "downs" 
-          })
-        }
-      );
-      const votes = await voteResponse.json();
-      scoreVote.innerText = votes.ups - votes.downs;
-    });
+    renderSingleVidReq(newVidReqData, true);
   });
 });

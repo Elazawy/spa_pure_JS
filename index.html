@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -12,7 +12,7 @@
   <body>
     <div class="container my-5">
       <div class="formContainer my-5">
-        <form id="formVideoRequest" >
+        <form id="formVideoRequest">
           <div class="row">
             <div class="col-md">
               <div class="form-group">
@@ -92,9 +92,17 @@
       </div>
       <hr />
       <h1 class="mb-4">List of requested videos</h1>
-      <div id="listOfRequests">
-        
+      <div class="btn-group btn-group-toggle" data-toggle="buttons">
+        <label class="btn btn-primary active" id="sort_by_new">
+          <input type="radio" name="options" /> New first
+        </label>
+        <label class="btn btn-primary" id="sort_by_topVotedFirst">
+          <input type="radio" name="options" /> Top voted first
+        </label>
       </div>
+      <hr />
+
+      <div id="listOfRequests"></div>
     </div>
     <script src="script.js"></script>
   </body>
